@@ -264,7 +264,7 @@ uv pip install --python .venv/Scripts/python.exe --index-url https://pypi.tuna.t
 产物：
 
 - `dist\地块面积核对工具\` —— 整个文件夹拷到别的电脑就能用（约 150 MB）
-- `dist\地块面积核对工具-v<版本号>.zip` —— 方便发给别人（约 58 MB）
+- `dist\parcel-area-checker-v<版本号>.zip` —— 方便发给别人（约 58 MB）
 
 不方便跑 PowerShell 时，打包和压缩可以分开做：
 
