@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>地块面积核对工具</title>
+  <link rel="stylesheet" href="/static/leaflet/leaflet.css?v=__STAMP__">
+  <link rel="stylesheet" href="/static/css/app.css?v=__STAMP__">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">地块面积核对工具</div>
+  <ol class="steps" id="steps">
+    <li data-step="1">① 导入矢量</li>
+    <li data-step="2">② 导入 Excel</li>
+    <li data-step="3">③ 核对</li>
+    <li data-step="4">④ 导出</li>
+  </ol>
+  <div class="topbar-actions">
+    <button type="button" class="ghost" id="btn-settings">设置</button>
+    <button type="button" class="ghost danger" id="btn-exit">退出程序</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <!-- ① 矢量 -->
+    <section class="panel" id="panel-vector">
+      <header class="panel-head">
+        <span class="step-no">1</span><h2>导入矢量数据</h2>
+        <span class="panel-state" id="vector-state"></span>
+      </header>
+      <div class="panel-body">
+        <div class="dropzone" id="vector-drop">
+          <input type="file" id="vector-files" multiple
+                 accept=".zip,.shp,.dbf,.shx,.prj,.cpg,.sbn,.sbx,.qix,.xml,.gdbtable,.gdbtablx,.gdbindexes,.spx" hidden>
+          <input type="file" id="vector-dir" webkitdirectory hidden>
+          <div class="dz-icon" aria-hidden="true">🗺️</div>
+          <p class="dz-title">把 zip、shp 或 .gdb 文件夹拖到这里</p>
+          <p class="dz-sub">
+            shp 要连同同名的 .dbf、.shx、.prj 一起。<br>
+            GDB 拖整个文件夹，或者进去把文件全选拖进来。<br>
+            也可以 <button type="button" class="link" id="pick-files">选择文件</button> 或
+            <button type="button" class="link" id="pick-dir">选择文件夹</button>
+          </p>
+        </div>
+        <div class="progress" id="vector-progress" hidden>
+          <div class="bar"></div><span class="progress-label"></span>
+        </div>
+        <div class="notice warn" id="vector-notice" hidden></div>
+        <div class="layer-list" id="layer-list"></div>
+        <div class="actions">
+          <button type="button" class="primary" id="btn-load-vector" disabled>载入选中的图层</button>
+          <button type="button" class="link" id="btn-clear-vector" hidden>清空矢量数据</button>
+        </div>
+        <div class="summary" id="vector-summary" hidden></div>
+      </div>
+    </section>
+
+    <!-- ② Excel -->
+    <section class="panel" id="panel-excel">
+      <header class="panel-head">
+        <span class="step-no">2</span><h2>导入 Excel 台账</h2>
+        <span class="panel-state" id="excel-state"></span>
+      </header>
+      <div class="panel-body">
+        <div class="dropzone compact" id="excel-drop">
+          <input type="file" id="excel-file" accept=".xlsx,.xls,.csv" hidden>
+          <p class="dz-title">把 xlsx、xls 或 csv 文件拖到这里</p>
+          <p class="dz-sub">表头在第一行，至少要有地块编码和面积两列。<button type="button" class="link" id="pick-excel">选择文件</button></p>
+        </div>
+        <div id="excel-form" hidden>
+          <label class="field">
+            <span>工作表</span>
+            <select id="excel-sheet"></select>
+          </label>
+          <div class="mapping">
+            <label class="field"><span>地块编码</span><select data-role="code"></select></label>
+            <label class="field"><span>面积（平方米）</span><select data-role="area"></select></label>
+            <label class="field"><span>经度</span><select data-role="lon"></select></label>
+            <label class="field"><span>纬度</span><select data-role="lat"></select></label>
+            <label class="field"><span>地块名称（可选）</span><select data-role="name"></select></label>
+          </div>
+          <div class="notice" id="excel-notice" hidden></div>
+          <details class="preview">
+            <summary>预览数据（前 8 行）</summary>
+            <div class="table-wrap small" id="excel-preview"></div>
+          </details>
+          <div class="actions">
+            <button type="button" class="primary" id="btn-load-excel">使用这个工作表</button>
+            <button type="button" class="link" id="btn-clear-excel">换一个文件</button>
+          </div>
+        </div>
+        <div class="summary" id="excel-summary" hidden></div>
+      </div>
+    </section>
+
+    <!-- ③ 核对 ④ 导出 -->
+    <section class="panel" id="panel-check">
+      <header class="panel-head">
+        <span class="step-no">3</span><h2>核对</h2>
+        <span class="panel-state" id="check-state"></span>
+      </header>
+      <div class="panel-body">
+        <div class="check-row">
+          <label class="inline-field">
+            <span>面积差异阈值</span>
+            <input type="number" id="threshold" min="0" max="99" step="0.5" value="10">
+            <span>%</span>
+          </label>
+          <button type="button" class="primary" id="btn-check" disabled>开始核对</button>
+        </div>
+        <p class="hint">差异比 = (矢量面积 − Excel 面积) ÷ Excel 面积，绝对值超过阈值标为异常。</p>
+        <div class="notice warn" id="check-notes" hidden></div>
+        <div class="stats" id="check-stats" hidden></div>
+        <div class="actions export">
+          <button type="button" class="primary" id="btn-export" disabled>导出 Excel</button>
+          <button type="button" class="link" id="btn-export-download" hidden>用浏览器下载</button>
+        </div>
+        <div class="summary" id="export-summary" hidden></div>
+      </div>
+    </section>
+  </aside>
+
+  <section class="content">
+    <div class="map-wrap">
+      <div class="searchbar">
+        <input id="search" type="search" placeholder="输入地块编码定位（可以只输前几位）" autocomplete="off" spellcheck="false">
+        <div class="search-results" id="search-results" hidden></div>
+      </div>
+      <div id="map"></div>
+      <div class="legend" id="legend" hidden></div>
+      <div class="map-hint" id="map-hint">导入矢量数据后，地块边界会显示在这里</div>
+    </div>
+
+    <div class="results">
+      <div class="results-head">
+        <div class="tabs" id="tabs">
+          <button type="button" data-tab="area" class="active">面积比对</button>
+          <button type="button" data-tab="point">经纬度落区</button>
+          <button type="button" data-tab="summary">核对汇总</button>
+        </div>
+        <div class="table-tools" id="table-tools">
+          <input id="table-filter" type="search" placeholder="筛选编码或名称" autocomplete="off">
+        </div>
+      </div>
+      <div class="chips" id="chips" hidden></div>
+      <div class="table-wrap" id="table-wrap">
+        <table id="result-table"></table>
+        <div class="empty" id="table-empty">完成“开始核对”后，结果显示在这里</div>
+      </div>
+      <div class="pager" id="pager" hidden></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+<div class="fatal" id="fatal" hidden></div>
+
+<dialog id="settings-dialog">
+  <form id="settings-form">
+    <h2>设置</h2>
+    <label class="field"><span>影像瓦片地址</span><input id="set-url" type="text" required spellcheck="false"></label>
+    <label class="field"><span>影像访问密钥（可选）</span><input id="set-token" type="text" autocomplete="off"></label>
+    <label class="field"><span>影像最大级别</span><input id="set-zoom" type="number" min="0" max="23" step="1"></label>
+    <label class="field"><span>版权标注</span><input id="set-attribution" type="text"></label>
+    <p class="hint">
+      默认是 Esri World Imagery 公共影像，不需要密钥，但需要电脑能上网。
+      如果影像服务要求密钥，填到“访问密钥”里即可。地址里要包含 {z}、{x}、{y}。
+    </p>
+    <div class="actions">
+      <button type="button" class="ghost" id="settings-cancel">取消</button>
+      <button type="submit" class="primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog">
+  <h2 id="confirm-title">确认</h2>
+  <p id="confirm-text"></p>
+  <div class="actions">
+    <button type="button" class="ghost" id="confirm-cancel">取消</button>
+    <button type="button" class="primary danger" id="confirm-ok">确定</button>
+  </div>
+</dialog>
+
+<script src="/static/leaflet/leaflet.js?v=__STAMP__"></script>
+<script type="module" src="/static/js/app.js?v=__STAMP__"></script>
+</body>
+</html>

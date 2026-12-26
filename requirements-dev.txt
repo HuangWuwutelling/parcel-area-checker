@@ -1,0 +1,4 @@
+# 只在开发和打包时需要的包
+-r requirements.txt
+pyinstaller==6.16.0
+pytest==9.2.0

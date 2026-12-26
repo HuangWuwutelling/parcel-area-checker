@@ -1,0 +1,30 @@
+# 开发环境
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 打包产物（dist/ 里的东西每次打包都会重生成，不进版本库）
+dist/
+build/
+packaging/app.ico
+
+# 规划工具的临时文件
+.zcode/
+
+# 用户的样例数据（地块台账和矢量，含真实地籍信息，不外传；
+# 需要时从用户那里重新拿一份。scripts/e2e_samples.py 和 scripts/verify_package.py 依赖它，
+# 后者可用环境变量 DKCHECK_SAMPLES 指向别处的样例目录）
+样例/
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
